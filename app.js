@@ -37,7 +37,7 @@
         const response = await fetch(tapApi, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: tg.initData }) });
         const result = await response.json();
         if (result.points !== undefined) { state.coins = Number(result.points); state.total = Number(result.total_taps); state.energy = Number(result.energy); render(); }
-        if (!result.accepted) return toast(result.reason === 'rate_limited' ? 'Tap a little slower' : result.reason === 'out_of_energy' ? 'Out of energy — recharge soon' : 'Tap rejected');
+        if (!result.accepted) return toast(result.error ? result.error.replaceAll('_', ' ') : result.reason === 'rate_limited' ? 'Tap a little slower' : result.reason === 'out_of_energy' ? 'Out of energy — recharge soon' : 'Tap rejected');
         state.taps += 1; render();
         return;
       } catch { return toast('Connection problem — try again'); }
