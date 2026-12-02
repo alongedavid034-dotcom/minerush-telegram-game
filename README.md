@@ -12,6 +12,10 @@ A static Telegram-ready tap-to-earn mining game prototype.
 - Responsive mobile-first UI
 - LocalStorage save for the current device
 
+## Backend preparation
+
+The `supabase/` folder contains the server-side schema and Telegram-verified tap function. Run the SQL schema and deploy the Edge Function before counting points toward any MRUSH reward snapshot.
+
 ## Run locally
 
 Open `index.html` in a browser, or serve the folder with any static server.
