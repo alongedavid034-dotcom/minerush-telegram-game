@@ -28,7 +28,7 @@ async function verifyTelegramInitData(initData: string, botToken: string) {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, value]) => `${key}=${value}`)
     .join('\n');
-  const secret = await hmac(encoder.encode('WebAppData'), botToken);
+  const secret = await hmac(encoder.encode(botToken), 'WebAppData');
   const calculatedHash = hex(await hmac(secret, dataCheckString));
   if (calculatedHash !== receivedHash) throw new Error('invalid_signature');
   const authDate = Number(params.get('auth_date') || 0);
