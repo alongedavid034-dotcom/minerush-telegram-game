@@ -3,6 +3,8 @@
   const tg = window.Telegram?.WebApp;
   const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
   const state = { coins: Number(saved.coins) || 0, total: Number(saved.total) || 0, energy: Number.isFinite(saved.energy) ? saved.energy : 100, power: Number(saved.power) || 1, taps: Number(saved.taps) || 0 };
+  const telegramMode = Boolean(tg?.initData);
+  const tapApi = 'https://xmdvteszlsoiwrymxkqs.supabase.co/functions/v1/tap';
   const $ = (id) => document.getElementById(id);
   const user = tg?.initDataUnsafe?.user;
   if (tg) { tg.ready(); tg.expand(); }
@@ -25,11 +27,21 @@
     $('energyProgress').style.width = `${state.energy}%`;
     $('streak').textContent = `${state.taps} tap${state.taps === 1 ? '' : 's'}`;
     $('upgradeCost').textContent = format(nextUpgradeCost());
-    $('upgradeButton').disabled = state.coins < nextUpgradeCost();
+    $('upgradeButton').disabled = telegramMode || state.coins < nextUpgradeCost();
   }
   let toastTimer;
   function toast(message) { const el = $('toast'); el.textContent = message; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 1300); }
-  $('mineButton').addEventListener('click', () => {
+  $('mineButton').addEventListener('click', async () => {
+    if (telegramMode) {
+      try {
+        const response = await fetch(tapApi, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: tg.initData }) });
+        const result = await response.json();
+        if (result.points !== undefined) { state.coins = Number(result.points); state.total = Number(result.total_taps); state.energy = Number(result.energy); render(); }
+        if (!result.accepted) return toast(result.reason === 'rate_limited' ? 'Tap a little slower' : result.reason === 'out_of_energy' ? 'Out of energy — recharge soon' : 'Tap rejected');
+        state.taps += 1; render();
+        return;
+      } catch { return toast('Connection problem — try again'); }
+    }
     if (state.energy < 1) return toast('Out of energy — recharge soon');
     state.coins += state.power; state.total += state.power; state.taps += 1; state.energy -= 1; save(); render();
     if (state.total % 500 < state.power) toast(`Level ${level()} unlocked!`);
